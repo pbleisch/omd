@@ -36,6 +36,16 @@ describe('html comments: which ones are muted', () => {
     expect(isPlainHtmlComment('<!-- a --> <!-- b -->')).toBe(true);
   });
 
+  it('answers in linear time on input that makes a backtracking regex explode', () => {
+    // `<!--` then many `--><!--` and a non-comment tail: exponential for
+    // /^\s*(?:<!--[\s\S]*?-->\s*)+$/, which CodeQL flagged.
+    const hostile = '<!--' + '--><!--'.repeat(50_000) + 'x';
+    const started = performance.now();
+    expect(isPlainHtmlComment(hostile)).toBe(false);
+    expect(isPlainHtmlComment('<!--' + '--><!--'.repeat(50_000) + '-->')).toBe(true);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   it('does not mute a thread anchor in the editor', async () => {
     expect(await mutedTexts('a <!-- omd-start:t1 -->b<!-- omd-end:t1 --> c\n')).toEqual([]);
   });

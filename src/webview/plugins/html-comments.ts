@@ -17,19 +17,36 @@ import { matchAnchor } from '../../shared/threads';
  * Decoration-only: the document is never edited, so the saved bytes cannot change.
  */
 
-/** One or more complete HTML comments and the whitespace between them, and nothing else. */
-const ONLY_COMMENTS = /^\s*(?:<!--[\s\S]*?-->\s*)+$/;
-const COMMENT = /<!--[\s\S]*?-->/g;
 /** OMD's own comment syntax: a shortcode (`omd:`) or a thread anchor (`omd-start:` / `omd-end:`). */
 const OMD_COMMENT = /^<!--\s*omd[:-]/;
 
+/**
+ * The complete HTML comments that make up `value`, or null when it holds anything else:
+ * text, another tag, or an unclosed comment. Whitespace between comments is allowed.
+ *
+ * A scan with `indexOf`, not one regex over the whole value: a pattern like
+ * `^\s*(?:<!--[\s\S]*?-->\s*)+$` backtracks exponentially on `<!--` followed by many
+ * `--><!--` and no final match, and this runs on every document change.
+ */
+function commentsOf(value: string): string[] | null {
+  const comments: string[] = [];
+  let i = 0;
+  for (;;) {
+    while (i < value.length && /\s/.test(value[i])) i += 1;
+    if (i === value.length) return comments.length > 0 ? comments : null;
+    if (!value.startsWith('<!--', i)) return null;
+    const end = value.indexOf('-->', i + 4);
+    if (end < 0) return null;
+    comments.push(value.slice(i, end + 3));
+    i = end + 3;
+  }
+}
+
 /** True when an `html` node's source is a writer's comment that OMD does not handle. */
 export function isPlainHtmlComment(value: string): boolean {
-  if (!ONLY_COMMENTS.test(value)) return false;
-  for (const comment of value.match(COMMENT) ?? []) {
-    if (OMD_COMMENT.test(comment) || matchAnchor(comment)) return false;
-  }
-  return true;
+  const comments = commentsOf(value);
+  if (!comments) return false;
+  return comments.every((comment) => !OMD_COMMENT.test(comment) && !matchAnchor(comment));
 }
 
 function buildDecorations(doc: ProseNode): DecorationSet {
