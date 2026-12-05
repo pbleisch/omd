@@ -12,9 +12,9 @@ All notable changes to OMD are documented here. The format is based on
   (50–200 in steps of 10; default `100`). The zoom buttons work from there and resetting zoom
   returns to it. A change applies to documents opened afterwards.
 - **Your own HTML comments are shown muted.** A `<!-- … -->` comment in the file, such as a note to
-  the next editor, now shows in a smaller gray monospace instead of looking like body text. It is
-  still shown and still editable, and the saved file does not change. Comments OMD uses itself
-  (smart blocks, comment-thread anchors) are not affected.
+  the next editor, now shows in a smaller, faded, italic gray monospace instead of looking like body
+  text. It is still shown and still editable, and the saved file does not change. Comments OMD uses
+  itself (smart blocks, comment-thread anchors) are not affected.
 - **Typing an HTML comment makes a real one.** Type `<!-- note -->` in the editor and, when the
   closing `-->` is typed, it becomes a comment: it shows muted and saves as `<!-- note -->` rather
   than as escaped text (`\<!-- note -->`). Inside inline code it stays literal text.

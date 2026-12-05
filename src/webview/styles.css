@@ -2224,11 +2224,14 @@ body.omd-collapse-comments #omd-root {
   display: none;
 }
 /* A writer's own HTML comment (plugins/html-comments.ts): a note to the next editor, not
-   content, so it is muted. Shown, not hidden — it is still in the file and still editable. */
+   content, so it clearly recedes. Shown, not hidden — it is still in the file and still
+   editable. Opacity over the theme's description color keeps it legible in light and dark. */
 .omd-html-comment {
   color: var(--vscode-descriptionForeground, #9d9d9d);
   font-family: var(--vscode-editor-font-family, monospace);
   font-size: 0.85em;
+  font-style: italic;
+  opacity: 0.55;
 }
 /* The region a thread refers to, marked the way a highlighter would. */
 .omd-comment-highlight {
