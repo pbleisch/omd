@@ -12,6 +12,14 @@ All notable changes to OMD are documented here. The format is based on
   (50–200 in steps of 10; default `100`). The zoom buttons work from there and resetting zoom
   returns to it. A change applies to documents opened afterwards.
 
+### Security
+
+- **Runtime dependencies with security advisories are updated (#51).** `prosemirror-view` moves to
+  1.42.3, which fixes a paste XSS advisory in the editor bundle; `dompurify` (through mermaid) moves
+  to 3.5.1, `js-yaml` to 4.3.2 and `@xmldom/xmldom` (MathJax export) to 0.9.12. `prosemirror-model`
+  stays pinned at 1.25.11, because later versions reject the editor's schema (#52). The unused
+  `handlebars` dependency is removed.
+
 ## [0.2.0] — 2026-08-18
 
 **OMD moves to the Marketplace's stable channel.** Every release so far (`0.1.x`) went out as a
