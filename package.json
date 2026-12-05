@@ -69,6 +69,14 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "Show the outline (table of contents) panel when an editor opens. When off, the panel starts collapsed; you can still toggle it open with the outline button."
+        },
+        "omd.zoom.default": {
+          "type": "number",
+          "default": 100,
+          "minimum": 50,
+          "maximum": 200,
+          "multipleOf": 10,
+          "markdownDescription": "Zoom, in percent, that a document opens at in the OMD editor (50–200, in steps of 10). The zoom buttons still work from there, and resetting zoom returns to this value. Applies to documents opened after the change."
         }
       }
     },

@@ -15,6 +15,7 @@ import { brokenRelativeLinks } from './diagnostics';
 import { fetchGitHubData } from './github';
 import { fetchLinkMeta } from './linkMeta';
 import { runPrompt, listModels, PromptError } from './lm';
+import { zoomConfigMessage } from './viewConfig';
 
 /**
  * The custom editor: replaces VS Code's text editor for `.md` with the OMD webview.
@@ -214,6 +215,8 @@ export class OmdEditorProvider implements vscode.CustomTextEditorProvider {
             const cfg = vscode.workspace.getConfiguration('omd.outline');
             post({ type: 'outlineConfig', defaultVisible: cfg.get<boolean>('defaultVisible', true) });
           }
+          // Start the document at the configured default zoom.
+          post(zoomConfigMessage(vscode.workspace.getConfiguration('omd.zoom')));
           // A `file.md#heading` link opened this document: now that it can receive, reveal it.
           {
             const slug = this.pendingAnchors.get(document.uri.toString());

@@ -44,6 +44,9 @@ so nothing about your file is proprietary, and it renders the same on GitHub as 
    on. **OMD: Restore the built-in Markdown editor** undoes that at any time, and
    **OMD: Reopen as plain text** drops a single file back to plain text without changing the default.
 
+Always zoom in after opening a document? Set `omd.zoom.default` (a percent, 50–200 in steps of 10)
+and documents open at that zoom; resetting zoom returns to it.
+
 New to it? Open the bundled **`showcase/`** wiki in the source repo — it exercises every feature.
 
 ## Writing your own blocks

@@ -8,6 +8,8 @@ const MIN = 50;
 const MAX = 200;
 const STEP = 10;
 
+/** The zoom a document opens at and reset returns to (the `omd.zoom.default` setting). */
+let defaultZoom = 100;
 let zoom = 100;
 type Listener = (zoom: number) => void;
 const listeners = new Set<Listener>();
@@ -21,9 +23,22 @@ export function getZoom(): number {
   return zoom;
 }
 
+function snap(value: number): number {
+  return Math.min(MAX, Math.max(MIN, Math.round(value / STEP) * STEP));
+}
+
 export function setZoom(next: number): void {
-  zoom = Math.min(MAX, Math.max(MIN, Math.round(next / STEP) * STEP));
+  zoom = snap(next);
   apply();
+}
+
+/**
+ * Set the configured default zoom and start the document there. Called once when the host sends
+ * `zoomConfig` on open; values snap like setZoom, and a non-finite value falls back to 100.
+ */
+export function setDefaultZoom(next: number): void {
+  defaultZoom = Number.isFinite(next) ? snap(next) : 100;
+  setZoom(defaultZoom);
 }
 
 export function zoomIn(): void {
@@ -35,7 +50,7 @@ export function zoomOut(): void {
 }
 
 export function resetZoom(): void {
-  setZoom(100);
+  setZoom(defaultZoom);
 }
 
 /** Subscribe to zoom changes; returns an unsubscribe. Fires once immediately. */
