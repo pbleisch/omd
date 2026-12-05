@@ -24,6 +24,11 @@ All notable changes to OMD are documented here. The format is based on
   different from that, so OMD's change checks could treat a table nobody touched as edited and
   rewrite it. Cell padding is now ignored when deciding whether a document changed, as
   delimiter-row padding already was.
+- **Alt+Up / Alt+Down move a table when no row can move (#21).** On the header row, in a table with
+  one data row, or on a row already at the end of the table, the keys used to do nothing, so a
+  table could not be moved from the keyboard. They now move the whole table past its neighbouring
+  block, as they do for any other block. Rows still move first when they can, and the header row
+  still never swaps with a data row.
 
 ### Security
 
