@@ -12,6 +12,14 @@ All notable changes to OMD are documented here. The format is based on
   (50–200 in steps of 10; default `100`). The zoom buttons work from there and resetting zoom
   returns to it. A change applies to documents opened afterwards.
 
+### Fixed
+
+- **Words with underscores no longer gain a backslash on save (#50).** `snake_case` used to come
+  back as `snake\_case`, so every save of a document with a bare identifier, file name or
+  environment variable was diff-dirty. An underscore with a letter or digit on both sides can never
+  start emphasis, so it now saves as written. Underscores that could start emphasis, and words that
+  could become a link (an email address or a `www.` domain), keep their escape.
+
 ### Security
 
 - **Runtime dependencies with security advisories are updated (#51).** `prosemirror-view` moves to
