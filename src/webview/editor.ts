@@ -23,6 +23,7 @@ import { calloutPlugin } from './plugins/callouts';
 import { taskListPlugin } from './plugins/task-lists';
 import { dateTokenPlugin } from './plugins/date-token';
 import { commentsPlugin } from './plugins/comments';
+import { htmlCommentInputRule, htmlCommentsPlugin } from './plugins/html-comments';
 import { revisePlugin } from './plugins/revise/plugin';
 import { referencesPlugin } from './plugins/references';
 import { linkFollowPlugin } from './plugins/link-follow';
@@ -181,6 +182,9 @@ export async function createOmdEditor(opts: OmdEditorOptions): Promise<OmdEditor
     .use(dateTokenPlugin)
     // P6 collaboration — anchored comment regions (anchors hidden, text highlighted).
     .use(commentsPlugin)
+    // A writer's own HTML comments, muted (decoration-only).
+    .use(htmlCommentsPlugin)
+    .use(htmlCommentInputRule)
     // AI inline revision — a decoration-only diff over a selection (doc untouched until Accept).
     .use(revisePlugin)
     .use(referencesPlugin)

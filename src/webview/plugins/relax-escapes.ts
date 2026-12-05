@@ -21,10 +21,10 @@
 import { ASCII_PUNCTUATION, codeSpanRanges, FENCE_CLOSE, FENCE_LINE, TABLE_ROW } from './md-scan';
 
 /** The characters whose escape this pass may remove. */
-const RELAXABLE = new Set(['~', '`', '[', '(']);
+const RELAXABLE = new Set(['~', '`', '[', '(', '_']);
 
 /** Every character `RELAXABLE` covers, as an escape, for the cheap "is there anything to do" test. */
-const ANY_RELAXABLE_ESCAPE = /\\[~`[(]/;
+const ANY_RELAXABLE_ESCAPE = /\\[~`[(_]/;
 
 /**
  * A container with every backslash escape resolved, so the analysis reads the text the way
@@ -366,6 +366,37 @@ function relaxLinkSyntax(container: Container, drop: Set<number>): void {
   }
 }
 
+/**
+ * An underscore is escaped to stop it opening or closing emphasis. GFM never lets an
+ * underscore run do either when a word character sits on both sides of it — the run is
+ * both left- and right-flanking and not preceded by punctuation (CommonMark "Emphasis and
+ * strong emphasis", rules 2 and 4) — so `snake\_case` needs no backslash (#50).
+ *
+ * The one other thing an escaped underscore can guard is a GFM literal autolink: an email
+ * local part and a `www.` domain may both hold `_`, and the escape is what stops
+ * `foo\_bar@example.com` linking as a whole. A word that could be part of one keeps its
+ * escapes.
+ */
+function relaxUnderscores(container: Container, drop: Set<number>): void {
+  const { logical } = container;
+  for (const run of runsOf(logical, '_')) {
+    if (!run.allEscaped || run.inCode) continue;
+    if (classify(logical.text[run.start - 1]) !== 'other') continue;
+    if (classify(logical.text[run.start + run.length]) !== 'other') continue;
+    if (inAutolinkCandidate(logical.text, run.start)) continue;
+    markRun(logical, run, drop);
+  }
+}
+
+/** True when the whitespace-delimited word around `index` could hold a GFM literal autolink. */
+function inAutolinkCandidate(text: string, index: number): boolean {
+  let start = index;
+  while (start > 0 && !/\s/.test(text[start - 1])) start -= 1;
+  let end = index;
+  while (end < text.length && !/\s/.test(text[end])) end += 1;
+  return /@|www\.|:\/\//i.test(text.slice(start, end));
+}
+
 function markRun(logical: Logical, run: Run, drop: Set<number>): void {
   for (let i = run.start; i < run.start + run.length; i += 1) drop.add(logical.origin[i] - 1);
 }
@@ -380,6 +411,7 @@ function relaxContainer(raw: string, labels: Set<string>, inlineOnly = false): s
   relaxTildes(container, drop);
   relaxBackticks(container, drop);
   relaxLinkSyntax(container, drop);
+  relaxUnderscores(container, drop);
   if (drop.size === 0) return raw;
 
   let out = '';

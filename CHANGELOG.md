@@ -11,6 +11,39 @@ All notable changes to OMD are documented here. The format is based on
 - **Default zoom setting.** `omd.zoom.default` sets the zoom, in percent, that a document opens at
   (50–200 in steps of 10; default `100`). The zoom buttons work from there and resetting zoom
   returns to it. A change applies to documents opened afterwards.
+- **Your own HTML comments are shown muted.** A `<!-- … -->` comment in the file, such as a note to
+  the next editor, now shows in a smaller, faded, italic gray monospace instead of looking like body
+  text. It is still shown and still editable, and the saved file does not change. Comments OMD uses
+  itself (smart blocks, comment-thread anchors) are not affected.
+- **Typing an HTML comment makes a real one.** Type `<!-- note -->` in the editor and, when the
+  closing `-->` is typed, it becomes a comment: it shows muted and saves as `<!-- note -->` rather
+  than as escaped text (`\<!-- note -->`). Inside inline code it stays literal text.
+
+### Fixed
+
+- **Words with underscores no longer gain a backslash on save (#50).** `snake_case` used to come
+  back as `snake\_case`, so every save of a document with a bare identifier, file name or
+  environment variable was diff-dirty. An underscore with a letter or digit on both sides can never
+  start emphasis, so it now saves as written. Underscores that could start emphasis, and words that
+  could become a link (an email address or a `www.` domain), keep their escape.
+- **A compact table no longer reads as changed when nobody edited it (#32).** OMD saves a table
+  with its cells padded (`| a | b |`). A table written without padding (`|a|b|`) compared as
+  different from that, so OMD's change checks could treat a table nobody touched as edited and
+  rewrite it. Cell padding is now ignored when deciding whether a document changed, as
+  delimiter-row padding already was.
+- **Alt+Up / Alt+Down move a table when no row can move (#21).** On the header row, in a table with
+  one data row, or on a row already at the end of the table, the keys used to do nothing, so a
+  table could not be moved from the keyboard. They now move the whole table past its neighbouring
+  block, as they do for any other block. Rows still move first when they can, and the header row
+  still never swaps with a data row.
+
+### Security
+
+- **Runtime dependencies with security advisories are updated (#51).** `prosemirror-view` moves to
+  1.42.3, which fixes a paste XSS advisory in the editor bundle; `dompurify` (through mermaid) moves
+  to 3.5.1, `js-yaml` to 4.3.2 and `@xmldom/xmldom` (MathJax export) to 0.9.12. `prosemirror-model`
+  stays pinned at 1.25.11, because later versions reject the editor's schema (#52). The unused
+  `handlebars` dependency is removed.
 
 ## [0.2.0] — 2026-08-18
 

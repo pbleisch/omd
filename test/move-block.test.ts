@@ -158,6 +158,41 @@ describe('move block: selection and anchoring', () => {
     expect(t.md()).toBe('only\n');
   });
 
+  // #21: when the row commands decline, the table itself is the unit that moves.
+  it('moves a one-row table when its only row cannot move', async () => {
+    const t = await moveEditor('para\n\n| h | g |\n| - | - |\n| r | s |\n\ntail\n');
+    t.cursorIn('r');
+    expect(t.up()).toBe(true);
+    expect(t.md()).toBe('| h | g |\n| - | - |\n| r | s |\n\npara\n\ntail\n');
+    expect(t.cursorText()).toBe('r');
+    expect(t.down()).toBe(true);
+    expect(t.md()).toBe('para\n\n| h | g |\n| - | - |\n| r | s |\n\ntail\n');
+    expect(t.down()).toBe(true);
+    expect(t.md()).toBe('para\n\ntail\n\n| h | g |\n| - | - |\n| r | s |\n');
+    // At the end of the document there is nothing left to move past, so the key falls through.
+    expect(t.down()).toBe(false);
+  });
+
+  it('moves the table from the header row, which never swaps with a data row', async () => {
+    const t = await moveEditor('para\n\n| h | g |\n| - | - |\n| r | s |\n| q | t |\n');
+    t.cursorIn('g');
+    expect(t.down()).toBe(false); // no block below the table, and the header stays put
+    expect(t.md()).toBe('para\n\n| h | g |\n| - | - |\n| r | s |\n| q | t |\n');
+    expect(t.up()).toBe(true);
+    expect(t.md()).toBe('| h | g |\n| - | - |\n| r | s |\n| q | t |\n\npara\n');
+    expect(t.cursorText()).toBe('g');
+  });
+
+  it('still moves rows inside a table before it moves the table', async () => {
+    const t = await moveEditor('para\n\n| h |\n| - |\n| r |\n| q |\n');
+    t.cursorIn('q');
+    expect(t.up()).toBe(true);
+    expect(t.md()).toBe('para\n\n| h |\n| - |\n| q |\n| r |\n');
+    // The first data row cannot pass the header, so the next press moves the table.
+    expect(t.up()).toBe(true);
+    expect(t.md()).toBe('| h |\n| - |\n| q |\n| r |\n\npara\n');
+  });
+
   it('does not swap table cells with a vertical key', async () => {
     const t = await moveEditor('| A | B |\n| --- | --- |\n| 1 | 2 |\n');
     t.cursorIn('2');

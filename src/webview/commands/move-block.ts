@@ -40,7 +40,14 @@ const ANCHORED = new Set(['frontmatter']);
  * Alt+Up in a table cell or a column must not swap it with the one to its left. A cursor
  * inside one walks straight past it, so the container itself is what moves.
  */
-const HORIZONTAL = new Set(['table_row', 'columns']);
+const HORIZONTAL = new Set(['table_header_row', 'table_row', 'columns']);
+
+/**
+ * Containers whose children only the table row commands may reorder: they keep the GFM
+ * header row in place. When those commands decline, the walk-up passes the rows by and
+ * the table itself moves (#21).
+ */
+const ROWS = new Set(['table']);
 
 /**
  * A GitHub alert's `[!NOTE]` marker is a real first paragraph that the callout decoration
@@ -96,7 +103,7 @@ function swapped(parent: PMNode, a: number, b: number): Fragment {
 /** The node to move for this direction, or null when nothing above/below can take it. */
 function findMovable(state: EditorState, dir: 1 | -1): (Level & { node: PMNode }) | null {
   for (const level of levels(state)) {
-    if (HORIZONTAL.has(level.parent.type.name)) continue;
+    if (HORIZONTAL.has(level.parent.type.name) || ROWS.has(level.parent.type.name)) continue;
     const node = level.parent.child(level.index);
     if (!node.isBlock || ANCHORED.has(node.type.name)) continue;
     const target = level.index + dir;
@@ -131,7 +138,9 @@ export function moveBlock(dir: 1 | -1): (view: EditorView) => boolean {
   return (view) => {
     const { state } = view;
     // A table's rows are its vertical siblings; `moveTableRow` keeps the GFM header fixed.
-    if (isInTable(state)) return moveTableRow(view, dir);
+    // When no row can move that way — the header row, a one-row table, the last row going
+    // down — the table is the deepest ancestor left to move, so fall through to it (#21).
+    if (isInTable(state) && moveTableRow(view, dir)) return true;
 
     const found = findMovable(state, dir);
     if (!found) return false;

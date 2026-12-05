@@ -139,6 +139,50 @@ describe('relax escapes: a `](` that cannot close a link', () => {
   });
 });
 
+describe('relax escapes: intraword underscores (#50)', () => {
+  it('drops the escape on an underscore with a word character on both sides', () => {
+    expect(relaxEscapes('snake\\_case\n')).toBe('snake_case\n');
+    expect(relaxEscapes('my\\_var\\_name is set\n')).toBe('my_var_name is set\n');
+    expect(relaxEscapes('a\\_\\_b and 1\\_000\\_000\n')).toBe('a__b and 1_000_000\n');
+    expect(relaxEscapes('na\u00efve\\_\u00fc\n')).toBe('na\u00efve_\u00fc\n');
+    expect(relaxEscapes('| MY\\_ENV | x |\n')).toBe('| MY_ENV | x |\n');
+  });
+
+  it('keeps the escape where the underscore could open or close emphasis', () => {
+    // A space, punctuation or the end of the line on either side makes the run flanking.
+    expect(relaxEscapes('a \\_private\\_ name\n')).toBe('a \\_private\\_ name\n');
+    expect(relaxEscapes('trailing\\_\n')).toBe('trailing\\_\n');
+    expect(relaxEscapes('(\\_x)\n')).toBe('(\\_x)\n');
+    expect(relaxEscapes('a.\\_b\n')).toBe('a.\\_b\n');
+  });
+
+  it('keeps the escape inside a word that could become a literal autolink', () => {
+    expect(relaxEscapes('mail foo\\_bar@example.com\n')).toBe('mail foo\\_bar@example.com\n');
+    expect(relaxEscapes('see www.a\\_b.com\n')).toBe('see www.a\\_b.com\n');
+    expect(relaxEscapes('see https://x.test/a\\_b\n')).toBe('see https://x.test/a\\_b\n');
+  });
+
+  it('leaves a backslash inside an inline code span alone', () => {
+    expect(relaxEscapes('`a\\_b` here\n')).toBe('`a\\_b` here\n');
+  });
+
+  const fixtures = [
+    'Set snake_case names, my_var_name and MY_ENV_VAR.\n',
+    '# The read_file tool\n\n- item with some_id\n',
+    '| Name | Type |\n| --- | --- |\n| user_id | int |\n',
+    'Real _emphasis_ and __strong__ next to snake_case.\n'
+  ];
+  for (const md of fixtures) {
+    it(`round-trips ${JSON.stringify(md)} for several generations`, async () => {
+      let current = md;
+      for (let generation = 0; generation < 4; generation += 1) {
+        current = await roundTrip(current);
+        expect(roundTripEqual(current, md)).toBe(true);
+      }
+    });
+  }
+});
+
 describe('relax escapes: code is never touched', () => {
   it('leaves a backslash inside a fenced block alone', () => {
     const fenced = '```\na \\~b and \\[c] and \\`d\n```\n';
