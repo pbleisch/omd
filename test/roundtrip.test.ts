@@ -127,6 +127,25 @@ describe('normalizeMarkdown', () => {
     expect(normalizeMarkdown('---\ntitle: x\n---\n\nbody\n')).toBe('---\ntitle: x\n---\n\nbody\n');
     expect(normalizeMarkdown('above\n\n---\n\nbelow\n')).toBe('above\n\n---\n\nbelow\n');
   });
+  // #32 remainder: content rows only had their existing whitespace collapsed, so `|a|b|`
+  // (no padding at all) could never equal remark's `| a | b |`.
+  it('makes a compact content row equal to remark padded output', () => {
+    expect(normalizeMarkdown('|a|b|\n')).toBe('| a | b |\n');
+    expect(roundTripEqual('|a|b|\n|---|---|\n|1|2|\n', '| a | b |\n| - | - |\n| 1 | 2 |\n')).toBe(
+      true
+    );
+    // Wide padding and an empty cell canonicalize the same way.
+    expect(normalizeMarkdown('|  a   |    | c |\n')).toBe('| a | | c |\n');
+    // Indentation outside the table is kept.
+    expect(normalizeMarkdown('  |a|b|\n')).toBe('  | a | b |\n');
+  });
+  it('splits content cells only where GFM does', () => {
+    // An escaped pipe is cell content, not a cell boundary.
+    expect(normalizeMarkdown('|a\\|b|c|\n')).toBe('| a\\|b | c |\n');
+    // Cell content is still compared: different text is a different table.
+    expect(roundTripEqual('|a|b|\n', '| a | c |\n')).toBe(false);
+    expect(roundTripEqual('|a b|\n', '| ab |\n')).toBe(false);
+  });
   it('never touches a delimiter row inside a fenced code block', () => {
     const fenced = '```\n|---|---|\n```\n';
     expect(normalizeMarkdown(fenced)).toBe(fenced);
@@ -138,6 +157,18 @@ describe('round-trip: compact tables (#32)', () => {
   it('a compact hand-authored table survives open -> save', async () => {
     const md = '| a | b |\n|---|---|\n| 1 | 2 |\n';
     expect(roundTripEqual(await roundTrip(md), md)).toBe(true);
+  });
+  it('a table with compact content rows survives open -> save', async () => {
+    for (const md of [
+      '|a|b|\n|---|---|\n|1|2|\n',
+      '|name|value|\n|:--|--:|\n|x|`a\\|b`|\n|y|z|\n'
+    ]) {
+      let current = md;
+      for (let generation = 0; generation < 3; generation += 1) {
+        current = await roundTrip(current);
+        expect(roundTripEqual(current, md)).toBe(true);
+      }
+    }
   });
   it('a compact aligned table survives open -> save', async () => {
     const md = '| left | right |\n|:---|---:|\n| 1 | 2 |\n';

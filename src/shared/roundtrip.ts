@@ -14,9 +14,9 @@ const DELIMITER_ROW = /^\s*\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*
  * pads each cell, so a compact hand-authored `|---|---|` re-serializes as `| --- | --- |`.
  * Normalizing both sides to the same `| --- | --- |` shape means the host's loop guard sees
  * no change and never rewrites the file — the user's original bytes survive on disk
- * untouched (Principle 2). Rebuilding the padding (rather than only collapsing whitespace
- * that already exists, which is all `canonicalizeTablePadding` can do) is what closes the
- * compact-table hole.
+ * untouched (Principle 2). Rebuilding the padding, rather than only collapsing whitespace
+ * that already exists, is what closes the compact-table hole; content rows get the same
+ * treatment in `canonicalizeContentRow`.
  *
  * Only a row that actually contains a `|` is rebuilt: a bare `---` is a thematic break or a
  * front-matter delimiter, and must not grow pipes. Those keep the older dash-count-only
@@ -39,12 +39,42 @@ function canonicalizeDelimiterRow(line: string): string {
   return `${indent}| ${cells.join(' | ')} |`;
 }
 
+/**
+ * Canonicalize a table content row to `| a | b |`: one space either side of every cell
+ * pipe, however much (or little) the source had. remark-gfm pads cells to the column width,
+ * so a compact hand-authored `|a|b|` re-serializes as `| a | b |`; collapsing only the
+ * whitespace that already exists cannot make those equal (#32). Cells split where GFM splits
+ * them — on every pipe a backslash does not escape, inside a code span included — so a
+ * `\|` in a cell stays part of the cell.
+ */
+function canonicalizeContentRow(line: string): string {
+  const indent = /^\s*/.exec(line)?.[0] ?? '';
+  const cells: string[] = [];
+  let cell = '';
+  const body = line.trim().slice(1); // drop the leading pipe TABLE_ROW guarantees
+  for (let i = 0; i < body.length; i += 1) {
+    if (body[i] === '\\' && i + 1 < body.length) {
+      cell += body.slice(i, i + 2);
+      i += 1;
+    } else if (body[i] === '|') {
+      cells.push(cell);
+      cell = '';
+    } else {
+      cell += body[i];
+    }
+  }
+  if (cell.trim() !== '') cells.push(cell); // a row whose last pipe is escaped has no closing pipe
+  const inner = cells.map((c) => c.trim().replace(/ {2,}/g, ' '));
+  // An empty cell would leave two spaces between its pipes; it reads as `| |`.
+  return indent + `| ${inner.join(' | ')} |`.replace(/ {2,}/g, ' ');
+}
+
 /** A table row: begins (after optional indent) with a pipe. */
 const TABLE_ROW = /^\s*\|.*\|\s*$/;
 const FENCE = /^\s*(```|~~~)/;
 
 /**
- * Collapse interior cell padding in table rows to a single space, and rewrite delimiter
+ * Rebuild table rows with one space of padding per cell, and rewrite delimiter
  * rows to their canonical shape. remark-gfm pads cells to the column's content width for
  * visual alignment, so a compact hand-authored table re-serializes wider. Making the
  * comparison padding-agnostic (like the delimiter dashes) means the host never rewrites an
@@ -59,7 +89,7 @@ function canonicalizeTables(text: string): string {
       if (inFence) return line;
       if (DELIMITER_ROW.test(line)) return canonicalizeDelimiterRow(line);
       if (!TABLE_ROW.test(line)) return line;
-      return line.replace(/ {2,}/g, ' ').replace(/\|\s+/g, '| ').replace(/\s+\|/g, ' |');
+      return canonicalizeContentRow(line);
     })
     .join('\n');
 }

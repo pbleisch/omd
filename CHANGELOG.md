@@ -19,6 +19,11 @@ All notable changes to OMD are documented here. The format is based on
   environment variable was diff-dirty. An underscore with a letter or digit on both sides can never
   start emphasis, so it now saves as written. Underscores that could start emphasis, and words that
   could become a link (an email address or a `www.` domain), keep their escape.
+- **A compact table no longer reads as changed when nobody edited it (#32).** OMD saves a table
+  with its cells padded (`| a | b |`). A table written without padding (`|a|b|`) compared as
+  different from that, so OMD's change checks could treat a table nobody touched as edited and
+  rewrite it. Cell padding is now ignored when deciding whether a document changed, as
+  delimiter-row padding already was.
 
 ### Security
 
