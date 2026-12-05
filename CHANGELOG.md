@@ -6,6 +6,12 @@ All notable changes to OMD are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- **Default zoom setting.** `omd.zoom.default` sets the zoom, in percent, that a document opens at
+  (50–200 in steps of 10; default `100`). The zoom buttons work from there and resetting zoom
+  returns to it. A change applies to documents opened afterwards.
+
 ## [0.2.0] — 2026-08-18
 
 **OMD moves to the Marketplace's stable channel.** Every release so far (`0.1.x`) went out as a

@@ -62,6 +62,11 @@ export type HostToEditor =
    */
   | { type: 'outlineConfig'; defaultVisible: boolean }
   /**
+   * Initial document zoom, in percent, from `omd.zoom.default`. The editor starts there and its
+   * reset returns there; the zoom buttons still work from it.
+   */
+  | { type: 'zoomConfig'; defaultZoom: number }
+  /**
    * Answer to a `fetchLinkMeta` request, correlated by `nonce`. `meta` is null when the fetch
    * failed (offline, non-HTML, timeout) — the editor keeps its placeholder card in that case.
    */

@@ -8,6 +8,7 @@ import { mountThreadPanel } from './ui/thread-panel';
 import { mountCommentMarker } from './ui/comment-marker';
 import { mountReviseMarker } from './ui/revise-marker';
 import { mountOutlinePanel } from './ui/outline-panel';
+import { setDefaultZoom } from './ui/zoom';
 import { mountPanelToggles } from './ui/panel-toggles';
 import { setBacklinks } from './blocks/backlinks-registry';
 import { setMediaBase } from './blocks/media-base';
@@ -152,6 +153,9 @@ async function main(): Promise<void> {
         } else {
           document.body.classList.add('omd-collapse-outline');
         }
+        break;
+      case 'zoomConfig':
+        setDefaultZoom(msg.defaultZoom);
         break;
       case 'linkMeta':
         resolveLinkMeta(msg.nonce, msg.meta);
