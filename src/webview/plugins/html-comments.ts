@@ -1,4 +1,5 @@
-import { $prose } from '@milkdown/utils';
+import { $inputRule, $prose } from '@milkdown/utils';
+import { InputRule } from 'prosemirror-inputrules';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { Node as ProseNode } from 'prosemirror-model';
@@ -75,4 +76,23 @@ export const htmlCommentsPlugin = $prose(
         decorations: (state) => key.getState(state)
       }
     })
+);
+
+/**
+ * A comment typed in the editor (`<!-- note -->`, completed by the closing `>`) becomes a real
+ * `html` node, so it saves as a comment rather than as escaped text (`\<!-- note -->`) and
+ * shows muted like one read from the file. The content may not hold `-->`, so the match is
+ * always the comment that the keystroke closed. Not inside inline code, where `<!--` is
+ * literal text; the input-rule plugin already skips code blocks.
+ */
+const TYPED_COMMENT = /<!--((?:(?!-->)[^])*)-->$/;
+
+export const htmlCommentInputRule = $inputRule(() =>
+  new InputRule(TYPED_COMMENT, (state, match, start, end) => {
+    const html = state.schema.nodes.html;
+    const code = state.schema.marks.inlineCode;
+    if (!html) return null;
+    if (code && state.doc.rangeHasMark(start, end, code)) return null;
+    return state.tr.replaceWith(start, end, html.create({ value: match[0] }));
+  })
 );

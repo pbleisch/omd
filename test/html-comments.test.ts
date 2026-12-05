@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { TextSelection } from 'prosemirror-state';
+import type { EditorView } from 'prosemirror-view';
 import { mountEditor, roundTrip } from './helpers/editor';
 import { isPlainHtmlComment } from '../src/webview/plugins/html-comments';
 
@@ -63,4 +65,60 @@ describe('html comments: the saved bytes do not change', () => {
       expect(await roundTrip(md)).toBe(md);
     });
   }
+});
+
+/** Type `text` one character at a time at the end of the first paragraph, as a writer would. */
+async function typeInto(md: string, text: string) {
+  const { handle } = await mountEditor(md);
+  const view = handle.getView();
+  let pos = 0;
+  view.state.doc.descendants((node, p) => {
+    if (pos === 0 && node.type.name === 'paragraph') pos = p + node.nodeSize - 1;
+    return pos === 0;
+  });
+  typeAt(view, pos, text);
+  return { handle, view };
+}
+
+/** Type `text` at `pos` one character at a time, letting input rules see each keystroke. */
+function typeAt(view: EditorView, pos: number, text: string): void {
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)));
+  for (const ch of text) {
+    const from = view.state.selection.from;
+    const handled = view.someProp('handleTextInput', (f) => f(view, from, from, ch));
+    if (!handled) view.dispatch(view.state.tr.insertText(ch, from));
+  }
+}
+
+describe('html comments: typing one', () => {
+  it('turns a typed comment into a real comment that saves unescaped', async () => {
+    const { handle, view } = await typeInto('Hello\n', ' <!-- check this -->');
+    expect(handle.getMarkdown()).toBe('Hello <!-- check this -->\n');
+    const muted = Array.from(view.dom.querySelectorAll('.omd-html-comment'));
+    expect(muted.map((el) => el.textContent)).toEqual(['<!-- check this -->']);
+  });
+
+  it('closes only the comment the keystroke finished', async () => {
+    const { handle } = await typeInto('a\n', ' <!-- one --> b <!-- two -->');
+    expect(handle.getMarkdown()).toBe('a <!-- one --> b <!-- two -->\n');
+  });
+
+  it('leaves an unfinished comment as text', async () => {
+    const { handle } = await typeInto('a\n', ' <!-- open');
+    // Until `-->` is typed it is ordinary text, which the serializer escapes.
+    expect(handle.getMarkdown()).toBe('a \\<!-- open\n');
+  });
+
+  it('does not convert inside inline code', async () => {
+    const { handle } = await typeInto('a `x`\n', '');
+    const view = handle.getView();
+    // Type inside the code span, just before its last character.
+    let pos = 0;
+    view.state.doc.descendants((node, p) => {
+      if (node.isText && node.text === 'x') pos = p + 1;
+      return true;
+    });
+    typeAt(view, pos, '<!-- c -->');
+    expect(handle.getMarkdown()).toBe('a `x<!-- c -->`\n');
+  });
 });
