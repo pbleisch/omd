@@ -45,6 +45,7 @@ README.md
 docs/**
 examples/**
 scripts/**
+data/**
 .claude/**
 showcase/**
 CONTRIBUTING.md

@@ -6,6 +6,8 @@ All notable changes to OMD are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-06
+
 ### Added
 
 - **Default zoom setting.** `omd.zoom.default` sets the zoom, in percent, that a document opens at
